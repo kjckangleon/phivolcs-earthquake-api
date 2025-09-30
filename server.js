@@ -8,6 +8,7 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const BASE_URL = 'https://earthquake.phivolcs.dost.gov.ph/';
 
 // Enable CORS for all routes
 app.use(cors());
@@ -31,7 +32,7 @@ async function fetchEarthquakeData() {
   try {
     console.log('Fetching data from PHIVOLCS...');
     
-    const response = await axiosInstance.get('https://earthquake.phivolcs.dost.gov.ph/', {
+    const response = await axiosInstance.get(BASE_URL, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -92,6 +93,16 @@ async function fetchEarthquakeData() {
 
       // Get the date/time text (may be in a link)
       let dateTime = dateTimeCell.find('a').text().trim();
+      const href = dateTimeCell.find('a').attr('href');
+      let detailLink = null;
+      if (href) {
+        const normalizedPath = href.replace(/\\/g, '/').trim();
+        try {
+          detailLink = new URL(normalizedPath, BASE_URL).href;
+        } catch (e) {
+          detailLink = normalizedPath;
+        }
+      }
       if (!dateTime) {
         dateTime = dateTimeCell.text().trim();
       }
@@ -111,6 +122,7 @@ async function fetchEarthquakeData() {
         
         earthquakes.push({
           dateTime,
+          detailLink,
           latitude,
           longitude,
           depth,
